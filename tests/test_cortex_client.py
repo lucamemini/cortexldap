@@ -5,10 +5,11 @@ from cortexldap.config import Settings
 from cortexldap.cortex_client import CortexClient, CortexUnavailableError
 
 
-def build_settings() -> Settings:
+def build_settings(cortex_organization=None) -> Settings:
     return Settings(
         cortex_url="https://cortex.example.local:9001",
         cortex_service_api_key="test-key",
+        cortex_organization=cortex_organization,
         cortex_verify_tls=True,
         cortex_http_timeout_seconds=5.0,
     )
@@ -53,6 +54,19 @@ async def test_list_users_uses_service_api_key() -> None:
     transport = httpx.MockTransport(handler)
     with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
+        users = await client.list_users()
+        assert users == [{"id": "alice", "name": "Alice"}]
+
+
+@pytest.mark.asyncio
+async def test_list_users_uses_org_endpoint_for_orgadmin_key() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/organization/demo/user"
+        return httpx.Response(200, json=[{"id": "alice", "name": "Alice"}])
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+        client = CortexClient(settings=build_settings(cortex_organization="demo"), http_client=http_client)
         users = await client.list_users()
         assert users == [{"id": "alice", "name": "Alice"}]
 

@@ -17,7 +17,8 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 
 1. Copiare `cortexldap.config.example` in `cortexldap.config`
 2. Impostare `CORTEX_URL` e `CORTEX_SERVICE_API_KEY`
-3. Avviare con `./run.sh`
+3. Se la key Cortex e' `orgadmin`, impostare anche `CORTEX_ORGANIZATION=<nome_org>`
+4. Avviare con `./run.sh`
 
 ## Troubleshooting rapido
 

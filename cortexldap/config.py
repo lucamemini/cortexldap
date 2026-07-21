@@ -31,6 +31,7 @@ class Settings:
         self,
         cortex_url: str,
         cortex_service_api_key: str,
+        cortex_organization: Optional[str] = None,
         cortex_verify_tls: bool = True,
         cortex_http_timeout_seconds: float = 5.0,
         ldap_bind_host: str = "127.0.0.1",
@@ -44,6 +45,7 @@ class Settings:
     ) -> None:
         self.cortex_url = cortex_url
         self.cortex_service_api_key = cortex_service_api_key
+        self.cortex_organization = cortex_organization
         self.cortex_verify_tls = cortex_verify_tls
         self.cortex_http_timeout_seconds = cortex_http_timeout_seconds
         self.ldap_bind_host = ldap_bind_host
@@ -78,6 +80,7 @@ class Settings:
         return cls(
             cortex_url=cortex_url,
             cortex_service_api_key=cortex_service_api_key,
+            cortex_organization=get("CORTEX_ORGANIZATION"),
             cortex_verify_tls=_to_bool(get("CORTEX_VERIFY_TLS", "true") or "true"),
             cortex_http_timeout_seconds=float(get("CORTEX_HTTP_TIMEOUT_SECONDS", "5.0") or "5.0"),
             ldap_bind_host=get("LDAP_BIND_HOST", "127.0.0.1") or "127.0.0.1",

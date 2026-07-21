@@ -75,14 +75,16 @@ class CortexClient:
         )
 
     async def list_users(self) -> List[Dict[str, Any]]:
+        endpoint = self._users_endpoint()
         if self._audit is not None:
             await self._audit.monitor(
                 "monitor_list_users_start",
                 cortex_url=self._settings.cortex_url,
                 verify_tls=self._settings.cortex_verify_tls,
+                endpoint=endpoint,
             )
         try:
-            users = await deferToThread(self._list_users_sync)
+            users = await deferToThread(self._list_users_sync_with_endpoint, endpoint)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -97,9 +99,13 @@ class CortexClient:
         return users
 
     def _list_users_sync(self) -> List[Dict[str, Any]]:
+        endpoint = self._users_endpoint()
+        return self._list_users_sync_with_endpoint(endpoint)
+
+    def _list_users_sync_with_endpoint(self, endpoint: str) -> List[Dict[str, Any]]:
         try:
             response = self._http.get(
-                "/api/user",
+                endpoint,
                 headers={"Authorization": f"Bearer {self._settings.cortex_service_api_key}"},
             )
         except httpx.HTTPError as exc:
@@ -109,13 +115,19 @@ class CortexClient:
         # unavailability/misconfiguration rather than protocol errors.
         if response.status_code in {401, 403}:
             raise CortexUnavailableError(
-                "Cortex user API unauthorized (check CORTEX_SERVICE_API_KEY permissions)"
+                "Cortex user API unauthorized (check CORTEX_SERVICE_API_KEY permissions and endpoint scope)"
             )
 
         if response.status_code >= 400:
             raise CortexUnavailableError(f"Cortex user API failed with status {response.status_code}")
 
         return response.json()
+
+    def _users_endpoint(self) -> str:
+        org = self._settings.cortex_organization
+        if org:
+            return "/api/organization/{}/user".format(org)
+        return "/api/user"
 
     async def close(self) -> None:
         if self._owns_client:

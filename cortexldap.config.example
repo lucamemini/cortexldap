@@ -1,6 +1,9 @@
 # Cortex
 CORTEX_URL=https://cortex.interno.lan:9001
 CORTEX_SERVICE_API_KEY=replace-me
+# Se la API key e' orgadmin, specifica l'organizzazione per usare
+# /api/organization/<org>/user invece di /api/user
+# CORTEX_ORGANIZATION=demo
 CORTEX_VERIFY_TLS=true
 CORTEX_HTTP_TIMEOUT_SECONDS=5.0
 
