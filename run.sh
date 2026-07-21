@@ -8,6 +8,8 @@ BOOTSTRAP_MARKER="${VENV_DIR}/.cortexldap_bootstrapped"
 FORCE_REINSTALL="${CORTEXLDAP_FORCE_REINSTALL:-${CORTEX_LDAP_FORCE_REINSTALL:-0}}"
 INSTALL_DEV="${CORTEXLDAP_INSTALL_DEV:-${CORTEX_LDAP_INSTALL_DEV:-0}}"
 
+cd "${ROOT_DIR}"
+
 find_python() {
   local candidate
   for candidate in python3.12 python3.11 python3.10 python3.9 python3.8 python3.7 python3.6 python3; do
@@ -118,4 +120,24 @@ PY
   touch "${BOOTSTRAP_MARKER}"
 fi
 
+if ! python - <<'PY'
+import importlib.util
+import os
+import sys
+
+repo_root = os.getcwd()
+if repo_root not in sys.path:
+    sys.path.insert(0, repo_root)
+
+if importlib.util.find_spec("cortexldap.server") is None:
+    raise SystemExit(1)
+raise SystemExit(0)
+PY
+then
+  echo "Impossibile importare cortexldap.server. Verifica struttura progetto e dipendenze." >&2
+  exit 1
+fi
+
+export PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
+echo "Avvio CortexLDAP da ${ROOT_DIR} con Python ${PYTHON_VERSION}" >&2
 exec python -m cortexldap.server

@@ -35,6 +35,7 @@ python -m cortexldap.server
 - su ambienti legacy dove l'installazione editable non e' disponibile, fa fallback automatico a installazione standard
 - se rileva dipendenze runtime mancanti (es. `twisted`), forza automaticamente un bootstrap di riparazione
 - con Python 3.6 esegue bootstrap legacy installando dipendenze runtime esplicite (senza dipendere da PEP 660)
+- forza l'esecuzione dalla root del repository e imposta `PYTHONPATH` per garantire l'import di `cortexldap.server`
 - avvia il listener LDAP
 
 ## Test
