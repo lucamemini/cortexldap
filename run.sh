@@ -149,4 +149,4 @@ fi
 
 export PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
 echo "Avvio CortexLDAP da ${ROOT_DIR} con Python ${PYTHON_VERSION}" >&2
-exec python -m cortexldap.server
+exec python -m cortexldap

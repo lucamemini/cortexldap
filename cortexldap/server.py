@@ -28,3 +28,7 @@ def main() -> None:
 
     reactor.listenTCP(settings.ldap_bind_port, factory, interface=settings.ldap_bind_host)
     reactor.run()
+
+
+if __name__ == "__main__":
+    main()
