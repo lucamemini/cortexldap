@@ -11,6 +11,7 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 
 > Nota: Python 3.6.8 e' supportato in modalita' legacy, ma e' fuori supporto upstream (EOL).
 > Usalo solo se obbligato dal sistema e con compensazioni di sicurezza (isolamento rete, patching OS, TLS rigoroso).
+> Il loader di configurazione e' nativo (nessuna dipendenza da python-dotenv/pydantic per leggere `cortexldap.config`).
 
 ## Configurazione
 

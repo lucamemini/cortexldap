@@ -90,7 +90,6 @@ PY
       "cachetools>=4.2,<5.0" \
       "httpx>=0.22,<0.23" \
       "ldaptor>=19.1,<22.0" \
-      "pydantic>=1.8,<1.10" \
       "structlog>=21.5,<22.0" \
       "pyOpenSSL>=22,<24" \
       "cryptography>=38,<40" \
