@@ -5,6 +5,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="${ROOT_DIR}/.venv"
 BOOTSTRAP_MARKER="${VENV_DIR}/.cortexldap_bootstrapped"
+FORCE_REINSTALL="${CORTEXLDAP_FORCE_REINSTALL:-${CORTEX_LDAP_FORCE_REINSTALL:-0}}"
+INSTALL_DEV="${CORTEXLDAP_INSTALL_DEV:-${CORTEX_LDAP_INSTALL_DEV:-0}}"
 
 find_python() {
   local candidate
@@ -56,7 +58,7 @@ PY
 }
 
 NEEDS_BOOTSTRAP=0
-if [[ ! -f "${BOOTSTRAP_MARKER}" || "${CORTEXLDAP_FORCE_REINSTALL:-0}" == "1" ]]; then
+if [[ ! -f "${BOOTSTRAP_MARKER}" || "${FORCE_REINSTALL}" == "1" ]]; then
   NEEDS_BOOTSTRAP=1
 elif ! deps_healthy; then
   NEEDS_BOOTSTRAP=1
@@ -64,6 +66,29 @@ fi
 
 if [[ "${NEEDS_BOOTSTRAP}" == "1" ]]; then
   python -m pip install --upgrade pip
+
+  is_legacy_python() {
+    python - <<'PY'
+import sys
+raise SystemExit(0 if sys.version_info < (3, 8) else 1)
+PY
+  }
+
+  install_legacy_runtime_deps() {
+    echo "Bootstrap legacy Python: installo dipendenze runtime esplicite." >&2
+    python -m pip install "setuptools>=40,<60" wheel
+    python -m pip install \
+      "cachetools>=4.2,<5.0" \
+      "httpx>=0.22,<0.23" \
+      "ldaptor>=19.1,<22.0" \
+      "pydantic>=1.10,<2.0" \
+      "structlog>=21.5,<22.0" \
+      "twisted[tls]>=21.2,<22.5"
+
+    if [[ "${INSTALL_DEV}" == "1" ]]; then
+      python -m pip install "pytest>=6.2,<7.0" "pytest-asyncio>=0.17,<0.18"
+    fi
+  }
 
   install_project() {
     local extra="$1"
@@ -75,10 +100,19 @@ if [[ "${NEEDS_BOOTSTRAP}" == "1" ]]; then
     python -m pip install ".${extra}"
   }
 
-  if [[ "${CORTEXLDAP_INSTALL_DEV:-0}" == "1" ]]; then
-    install_project "[dev]"
+  if is_legacy_python; then
+    install_legacy_runtime_deps
   else
-    install_project ""
+    if [[ "${INSTALL_DEV}" == "1" ]]; then
+      install_project "[dev]"
+    else
+      install_project ""
+    fi
+  fi
+
+  if ! deps_healthy; then
+    echo "Bootstrap completato ma dipendenze runtime ancora mancanti." >&2
+    exit 1
   fi
 
   touch "${BOOTSTRAP_MARKER}"

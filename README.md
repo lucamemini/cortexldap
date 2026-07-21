@@ -31,9 +31,10 @@ python -m cortexldap.server
 ## run.sh
 
 - crea `.venv` se assente
-- installa dipendenze solo al primo avvio (o con `CORTEXLDAP_FORCE_REINSTALL=1`)
+- installa dipendenze solo al primo avvio (o con `CORTEXLDAP_FORCE_REINSTALL=1` / `CORTEX_LDAP_FORCE_REINSTALL=1`)
 - su ambienti legacy dove l'installazione editable non e' disponibile, fa fallback automatico a installazione standard
 - se rileva dipendenze runtime mancanti (es. `twisted`), forza automaticamente un bootstrap di riparazione
+- con Python 3.6 esegue bootstrap legacy installando dipendenze runtime esplicite (senza dipendere da PEP 660)
 - avvia il listener LDAP
 
 ## Test
