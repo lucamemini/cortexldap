@@ -14,9 +14,14 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 
 ## Configurazione
 
-1. Copiare `.env.example` in `.env`
+1. Copiare `cortexldap.config.example` in `cortexldap.config`
 2. Impostare `CORTEX_URL` e `CORTEX_SERVICE_API_KEY`
 3. Avviare con `./run.sh`
+
+## Troubleshooting rapido
+
+- Se il server termina subito all'avvio, verifica che esista `cortexldap.config` nella root del progetto.
+- Variabili minime obbligatorie: `CORTEX_URL`, `CORTEX_SERVICE_API_KEY`.
 
 ## Avvio manuale
 
@@ -56,7 +61,7 @@ pytest
 ## Deploy systemd (RHEL 7.9)
 
 1. Copiare il progetto in `/opt/cortexldap`
-2. Copiare `deploy/systemd/cortexldap.env.example` in `/etc/cortexldap/cortexldap.env`
+2. Copiare `deploy/systemd/cortexldap.config.example` in `/etc/cortexldap/cortexldap.config`
 3. Copiare `deploy/systemd/cortexldap.service` in `/etc/systemd/system/cortexldap.service`
 4. Creare utente di servizio e directory log:
 

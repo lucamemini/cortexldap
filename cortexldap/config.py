@@ -14,7 +14,9 @@ except ImportError:
 
 class Settings(BaseSettings):
     if HAS_PYDANTIC_V2_SETTINGS:
-        model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+        model_config = SettingsConfigDict(
+            env_file="cortexldap.config", env_file_encoding="utf-8", extra="ignore"
+        )
 
     cortex_url: str = Field(..., env="CORTEX_URL")
     cortex_service_api_key: str = Field(..., env="CORTEX_SERVICE_API_KEY")
@@ -33,7 +35,7 @@ class Settings(BaseSettings):
 
     if not HAS_PYDANTIC_V2_SETTINGS:
         class Config:
-            env_file = ".env"
+            env_file = "cortexldap.config"
             env_file_encoding = "utf-8"
 
 

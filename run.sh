@@ -7,6 +7,7 @@ VENV_DIR="${ROOT_DIR}/.venv"
 BOOTSTRAP_MARKER="${VENV_DIR}/.cortexldap_bootstrapped"
 FORCE_REINSTALL="${CORTEXLDAP_FORCE_REINSTALL:-${CORTEX_LDAP_FORCE_REINSTALL:-0}}"
 INSTALL_DEV="${CORTEXLDAP_INSTALL_DEV:-${CORTEX_LDAP_INSTALL_DEV:-0}}"
+ENV_FILE="${ROOT_DIR}/cortexldap.config"
 
 cd "${ROOT_DIR}"
 
@@ -41,6 +42,12 @@ fi
 
 if [[ ! -d "${VENV_DIR}" ]]; then
   "${PYTHON_BIN}" -m venv "${VENV_DIR}"
+fi
+
+if [[ ! -f "${ENV_FILE}" ]]; then
+  echo "File cortexldap.config non trovato in ${ROOT_DIR}." >&2
+  echo "Copia cortexldap.config.example in cortexldap.config e configura almeno CORTEX_URL e CORTEX_SERVICE_API_KEY." >&2
+  exit 1
 fi
 
 source "${VENV_DIR}/bin/activate"
@@ -85,6 +92,8 @@ PY
       "ldaptor>=19.1,<22.0" \
       "pydantic>=1.8,<1.10" \
       "structlog>=21.5,<22.0" \
+      "pyOpenSSL>=22,<24" \
+      "cryptography>=38,<40" \
       "twisted[tls]>=21.2,<22.5"
 
     if [[ "${INSTALL_DEV}" == "1" ]]; then

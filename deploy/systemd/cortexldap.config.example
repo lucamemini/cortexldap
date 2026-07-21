@@ -1,4 +1,4 @@
-# Runtime environment for /etc/cortexldap/cortexldap.env
+# Runtime environment for /etc/cortexldap/cortexldap.config
 
 # Cortex
 CORTEX_URL=https://cortex.interno.lan:9001
