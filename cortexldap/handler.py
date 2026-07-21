@@ -29,8 +29,8 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
             resolved_settings = None
 
         self.settings = resolved_settings
-        self.cortex_client = cortex_client or CortexClient(settings=resolved_settings)
         self.audit = audit_logger or AuditLogger()
+        self.cortex_client = cortex_client or CortexClient(settings=resolved_settings, audit_logger=self.audit)
         if user_cache is not None:
             self.user_cache = user_cache
         elif resolved_settings is not None:
@@ -45,39 +45,57 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
         return ensureDeferred(self._handle_search(request, reply))
 
     async def _handle_bind(self, request: Any, reply: Any) -> None:
+        await self._monitor("monitor_bind_request_received", dn=self._decode_secret(request.dn))
         username = self._extract_cn(request.dn)
         password = self._decode_secret(request.auth)
+        await self._monitor("monitor_bind_parsed", user=username, password_length=len(password))
 
         try:
             is_authenticated = await self.cortex_client.authenticate(username, password)
         except CortexUnavailableError:
+            await self._monitor("monitor_bind_cortex_unavailable", user=username)
             await self.audit.log("bind_error", user=username, reason="cortex_unavailable")
             raise ldaperrors.LDAPUnavailable()
 
         if is_authenticated:
+            await self._monitor("monitor_bind_success", user=username)
             await self.audit.log("bind_success", user=username)
             reply(LDAPBindResponse(resultCode=0))
             return
 
+        await self._monitor("monitor_bind_invalid_credentials", user=username)
         await self.audit.log("bind_failure", user=username)
         raise ldaperrors.LDAPInvalidCredentials()
 
     async def _handle_search(self, request: Any, reply: Any) -> None:
+        await self._monitor("monitor_search_request_received")
         filter_text = self._normalize_filter(request.filter)
         base_dn = self._resolve_base_dn(getattr(request, "baseObject", None))
+        await self._monitor("monitor_search_parsed", filter=filter_text, base_dn=base_dn)
 
         try:
             users = await self.user_cache.get_or_load("users", self.cortex_client.list_users)
         except CortexUnavailableError:
+            await self._monitor("monitor_search_cortex_unavailable", filter=filter_text)
             await self.audit.log("search_error", reason="cortex_unavailable", filter=filter_text)
             raise ldaperrors.LDAPUnavailable()
 
         filtered_users = [user for user in users if self._matches_filter(user, filter_text)]
+        await self._monitor(
+            "monitor_search_filter_result",
+            total_users=len(users),
+            matched_users=len(filtered_users),
+            filter=filter_text,
+        )
         for user in filtered_users:
             reply(build_user_search_entry(user, base_dn))
 
         reply(LDAPSearchResultDone(resultCode=0))
         await self.audit.log("search_success", filter=filter_text, count=len(filtered_users))
+
+    async def _monitor(self, event: str, **fields: Any) -> None:
+        if hasattr(self.audit, "monitor"):
+            await self.audit.monitor(event, **fields)
 
     def _extract_cn(self, dn: Union[bytes, str]) -> str:
         dn_text = dn.decode("utf-8") if isinstance(dn, bytes) else dn

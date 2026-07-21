@@ -27,8 +27,14 @@ def configure_logging(log_level: str, log_format: str) -> None:
 
 
 class AuditLogger:
-    def __init__(self) -> None:
+    def __init__(self, debug_enabled: bool = False) -> None:
         self._logger = structlog.get_logger("cortexldap.audit")
+        self._debug_enabled = debug_enabled
 
     async def log(self, event: str, **fields: Any) -> None:
+        self._logger.info(event, **fields)
+
+    async def monitor(self, event: str, **fields: Any) -> None:
+        if not self._debug_enabled:
+            return
         self._logger.info(event, **fields)

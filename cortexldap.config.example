@@ -16,3 +16,6 @@ CACHE_MAX_SIZE=200
 # Log
 LOG_LEVEL=INFO
 LOG_FORMAT=json
+
+# Monitor debug (log passo-passo BIND/SEARCH/Cortex)
+DEBUG=false

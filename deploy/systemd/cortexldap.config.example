@@ -18,6 +18,7 @@ CACHE_MAX_SIZE=200
 # Logging
 LOG_LEVEL=INFO
 LOG_FORMAT=json
+DEBUG=false
 
 # Optional run.sh controls
 # CORTEXLDAP_FORCE_REINSTALL=1

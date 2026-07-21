@@ -40,6 +40,7 @@ class Settings:
         cache_max_size: int = 200,
         log_level: str = "INFO",
         log_format: str = "json",
+        debug: bool = False,
     ) -> None:
         self.cortex_url = cortex_url
         self.cortex_service_api_key = cortex_service_api_key
@@ -52,6 +53,7 @@ class Settings:
         self.cache_max_size = cache_max_size
         self.log_level = log_level
         self.log_format = log_format
+        self.debug = debug
 
         if not self.cortex_url:
             raise ValueError("CORTEX_URL is required")
@@ -85,6 +87,7 @@ class Settings:
             cache_max_size=int(get("CACHE_MAX_SIZE", "200") or "200"),
             log_level=(get("LOG_LEVEL", "INFO") or "INFO").upper(),
             log_format=(get("LOG_FORMAT", "json") or "json").lower(),
+            debug=_to_bool(get("DEBUG", "false") or "false"),
         )
 
 

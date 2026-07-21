@@ -23,6 +23,8 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 
 - Se il server termina subito all'avvio, verifica che esista `cortexldap.config` nella root del progetto.
 - Variabili minime obbligatorie: `CORTEX_URL`, `CORTEX_SERVICE_API_KEY`.
+- Per tracciare dove si blocca il demone, imposta `DEBUG=true` in `cortexldap.config`.
+- Con `DEBUG=true` vedrai eventi `monitor_*` (bind/search/chiamate Cortex) nei log.
 
 ## Avvio manuale
 

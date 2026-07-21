@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 from twisted.internet.threads import deferToThread
 
+from .audit import AuditLogger
 from .config import Settings, get_settings
 
 
@@ -15,8 +16,14 @@ class CortexUnexpectedResponseError(Exception):
 
 
 class CortexClient:
-    def __init__(self, settings: Optional[Settings] = None, http_client: Optional[httpx.Client] = None) -> None:
+    def __init__(
+        self,
+        settings: Optional[Settings] = None,
+        http_client: Optional[httpx.Client] = None,
+        audit_logger: Optional[AuditLogger] = None,
+    ) -> None:
         self._settings = settings or get_settings()
+        self._audit = audit_logger
         self._http = http_client or httpx.Client(
             base_url=self._settings.cortex_url,
             verify=self._settings.cortex_verify_tls,
@@ -25,7 +32,28 @@ class CortexClient:
         self._owns_client = http_client is None
 
     async def authenticate(self, username: str, password: str) -> bool:
-        return await deferToThread(self._authenticate_sync, username, password)
+        if self._audit is not None:
+            await self._audit.monitor(
+                "monitor_auth_start",
+                user=username,
+                cortex_url=self._settings.cortex_url,
+                verify_tls=self._settings.cortex_verify_tls,
+            )
+        try:
+            result = await deferToThread(self._authenticate_sync, username, password)
+        except Exception as exc:
+            if self._audit is not None:
+                await self._audit.monitor(
+                    "monitor_auth_exception",
+                    user=username,
+                    error_type=exc.__class__.__name__,
+                    error=str(exc),
+                )
+            raise
+
+        if self._audit is not None:
+            await self._audit.monitor("monitor_auth_result", user=username, authenticated=result)
+        return result
 
     def _authenticate_sync(self, username: str, password: str) -> bool:
         try:
@@ -47,7 +75,26 @@ class CortexClient:
         )
 
     async def list_users(self) -> List[Dict[str, Any]]:
-        return await deferToThread(self._list_users_sync)
+        if self._audit is not None:
+            await self._audit.monitor(
+                "monitor_list_users_start",
+                cortex_url=self._settings.cortex_url,
+                verify_tls=self._settings.cortex_verify_tls,
+            )
+        try:
+            users = await deferToThread(self._list_users_sync)
+        except Exception as exc:
+            if self._audit is not None:
+                await self._audit.monitor(
+                    "monitor_list_users_exception",
+                    error_type=exc.__class__.__name__,
+                    error=str(exc),
+                )
+            raise
+
+        if self._audit is not None:
+            await self._audit.monitor("monitor_list_users_result", count=len(users))
+        return users
 
     def _list_users_sync(self) -> List[Dict[str, Any]]:
         try:
