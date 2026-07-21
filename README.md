@@ -5,8 +5,12 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 ## Requisiti
 
 - Linux target: RHEL 7.9
-- Python consigliato: 3.11
+- Python supportato: 3.6+
+- Python raccomandato: 3.11+
 - OpenSSL e toolchain di compilazione necessari per alcune dipendenze Python
+
+> Nota: Python 3.6.8 e' supportato in modalita' legacy, ma e' fuori supporto upstream (EOL).
+> Usalo solo se obbligato dal sistema e con compensazioni di sicurezza (isolamento rete, patching OS, TLS rigoroso).
 
 ## Configurazione
 
@@ -17,7 +21,7 @@ Wrapper Python che espone un listener LDAP minimale e inoltra autenticazione e r
 ## Avvio manuale
 
 ```bash
-python3.11 -m venv .venv
+python3.6 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -e .[dev]
@@ -164,6 +168,6 @@ Se usi certificati self-signed in staging, aggiungi `-ZZ` solo per StartTLS su L
 
 ## Note operative
 
-- `run.sh` tenta prima `python3.11`, poi degrada su altri interpreti `python3.x`
+- `run.sh` preferisce Python piu' recente ma accetta `3.6+` (con warning sotto `3.11`)
 - l'applicazione ascolta di default su `127.0.0.1:389`
 - il listener LDAP va esposto dietro terminazione TLS esterna in produzione

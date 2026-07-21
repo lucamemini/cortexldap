@@ -1,7 +1,4 @@
-from __future__ import annotations
-
-from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from cachetools import TTLCache
 
@@ -15,9 +12,9 @@ DEFAULT_CACHE_MAX_SIZE = 200
 class UserCache:
     def __init__(
         self,
-        settings: Settings | None = None,
-        ttl_seconds: int | None = None,
-        max_size: int | None = None,
+        settings: Optional[Settings] = None,
+        ttl_seconds: Optional[int] = None,
+        max_size: Optional[int] = None,
     ) -> None:
         if settings is not None:
             resolved_ttl = ttl_seconds if ttl_seconds is not None else settings.cache_ttl_seconds
@@ -30,7 +27,7 @@ class UserCache:
             resolved_ttl = current_settings.cache_ttl_seconds
             resolved_max = current_settings.cache_max_size
 
-        self._cache: TTLCache[str, list[dict[str, Any]]] = TTLCache(
+        self._cache: TTLCache[str, List[Dict[str, Any]]] = TTLCache(
             maxsize=resolved_max,
             ttl=resolved_ttl,
         )

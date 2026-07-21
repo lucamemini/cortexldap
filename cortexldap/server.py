@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from twisted.internet import reactor
 from twisted.internet.protocol import Factory
 

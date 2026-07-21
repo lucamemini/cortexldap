@@ -1,6 +1,4 @@
-from __future__ import annotations
-
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -16,7 +14,7 @@ class CortexUnexpectedResponseError(Exception):
 
 
 class CortexClient:
-    def __init__(self, settings: Settings | None = None, http_client: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, settings: Optional[Settings] = None, http_client: Optional[httpx.AsyncClient] = None) -> None:
         self._settings = settings or get_settings()
         self._http = http_client or httpx.AsyncClient(
             base_url=self._settings.cortex_url,
@@ -44,7 +42,7 @@ class CortexClient:
             f"Unexpected Cortex login response: {response.status_code} {response.text}"
         )
 
-    async def list_users(self) -> list[dict[str, Any]]:
+    async def list_users(self) -> List[Dict[str, Any]]:
         try:
             response = await self._http.get(
                 "/api/user",

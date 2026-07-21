@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Dict, List, Tuple
 
 import pytest
 from ldaptor.protocols.ldap import ldaperrors
@@ -9,7 +10,7 @@ from cortexldap.handler import CortexLDAPServer
 
 class FakeAuditLogger:
     def __init__(self) -> None:
-        self.events: list[tuple[str, dict]] = []
+        self.events: List[Tuple[str, dict]] = []
 
     async def log(self, event: str, **fields) -> None:
         self.events.append((event, fields))
@@ -73,8 +74,8 @@ async def test_bind_failure_raises_invalid_credentials() -> None:
     assert audit.events == [("bind_failure", {"user": "alice"})]
 
 
-def _extract_entry_attributes(entry: LDAPSearchResultEntry) -> dict[str, list[str]]:
-    attrs: dict[str, list[str]] = {}
+def _extract_entry_attributes(entry: LDAPSearchResultEntry) -> Dict[str, List[str]]:
+    attrs: Dict[str, List[str]] = {}
     for key, values in entry.attributes:
         attrs[key.decode("utf-8")] = [item.decode("utf-8") for item in values]
     return attrs

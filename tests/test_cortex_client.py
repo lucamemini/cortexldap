@@ -7,10 +7,10 @@ from cortexldap.cortex_client import CortexClient, CortexUnavailableError
 
 def build_settings() -> Settings:
     return Settings(
-        CORTEX_URL="https://cortex.example.local:9001",
-        CORTEX_SERVICE_API_KEY="test-key",
-        CORTEX_VERIFY_TLS=True,
-        CORTEX_HTTP_TIMEOUT_SECONDS=5.0,
+        cortex_url="https://cortex.example.local:9001",
+        cortex_service_api_key="test-key",
+        cortex_verify_tls=True,
+        cortex_http_timeout_seconds=5.0,
     )
 
 

@@ -1,7 +1,5 @@
-from __future__ import annotations
-
 import re
-from typing import Any
+from typing import Any, Dict, Optional, Union
 
 from ldaptor.protocols.ldap import ldaperrors, ldapserver
 from ldaptor.protocols.pureldap import LDAPBindResponse, LDAPSearchResultDone
@@ -17,10 +15,10 @@ from .user_cache import UserCache
 class CortexLDAPServer(ldapserver.BaseLDAPServer):
     def __init__(
         self,
-        cortex_client: CortexClient | None = None,
-        audit_logger: AuditLogger | None = None,
-        user_cache: UserCache | None = None,
-        settings: Settings | None = None,
+        cortex_client: Optional[CortexClient] = None,
+        audit_logger: Optional[AuditLogger] = None,
+        user_cache: Optional[UserCache] = None,
+        settings: Optional[Settings] = None,
     ) -> None:
         super().__init__()
         if settings is not None:
@@ -81,7 +79,7 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
         reply(LDAPSearchResultDone(resultCode=0))
         await self.audit.log("search_success", filter=filter_text, count=len(filtered_users))
 
-    def _extract_cn(self, dn: bytes | str) -> str:
+    def _extract_cn(self, dn: Union[bytes, str]) -> str:
         dn_text = dn.decode("utf-8") if isinstance(dn, bytes) else dn
         for part in dn_text.split(","):
             normalized = part.strip()
@@ -92,7 +90,7 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
                 break
         raise ldaperrors.LDAPInvalidDNSyntax(dn_text)
 
-    def _resolve_base_dn(self, base_object: bytes | str | None) -> str:
+    def _resolve_base_dn(self, base_object: Optional[Union[bytes, str]]) -> str:
         if base_object:
             return base_object.decode("utf-8") if isinstance(base_object, bytes) else base_object
         if self.settings is not None:
@@ -127,7 +125,7 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
 
         return str(ldap_filter)
 
-    def _matches_filter(self, user: dict[str, Any], filter_text: str) -> bool:
+    def _matches_filter(self, user: Dict[str, Any], filter_text: str) -> bool:
         normalized = filter_text.strip()
         if normalized in {"(objectClass=*)", "objectClass=*", "*"}:
             return True
@@ -166,5 +164,5 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
         return str(candidate).lower() == value.lower()
 
     @staticmethod
-    def _decode_secret(secret: bytes | str) -> str:
+    def _decode_secret(secret: Union[bytes, str]) -> str:
         return secret.decode("utf-8") if isinstance(secret, bytes) else secret

@@ -1,14 +1,11 @@
-from __future__ import annotations
-
 import logging
-from typing import Any
+from typing import Any, List
 
 import structlog
 
 
 def configure_logging(log_level: str, log_format: str) -> None:
-    processors: list[Any] = [
-        structlog.contextvars.merge_contextvars,
+    processors: List[Any] = [
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso", utc=True),
     ]

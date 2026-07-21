@@ -8,7 +8,7 @@ BOOTSTRAP_MARKER="${VENV_DIR}/.cortexldap_bootstrapped"
 
 find_python() {
   local candidate
-  for candidate in python3.11 python3.12 python3.10 python3.9 python3; do
+  for candidate in python3.12 python3.11 python3.10 python3.9 python3.8 python3.7 python3.6 python3; do
     if command -v "${candidate}" >/dev/null 2>&1; then
       echo "${candidate}"
       return 0
@@ -20,8 +20,19 @@ find_python() {
 PYTHON_BIN="$(find_python || true)"
 
 if [[ -z "${PYTHON_BIN}" ]]; then
-  echo "Nessun interprete Python compatibile trovato nel PATH" >&2
+  echo "Nessun interprete Python trovato nel PATH" >&2
   exit 1
+fi
+
+PYTHON_VERSION="$(${PYTHON_BIN} -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+if ! ${PYTHON_BIN} -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 6) else 1)'; then
+  echo "Python ${PYTHON_VERSION} non supportato. Questo progetto richiede Python >= 3.6." >&2
+  exit 1
+fi
+
+if ! ${PYTHON_BIN} -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+  echo "ATTENZIONE: Python ${PYTHON_VERSION} e' supportato in modalita' legacy ma e' EOL." >&2
+  echo "Per produzione e sicurezza e' fortemente consigliato Python >= 3.11." >&2
 fi
 
 if [[ ! -d "${VENV_DIR}" ]]; then
