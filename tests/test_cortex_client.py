@@ -73,8 +73,51 @@ async def test_list_users_uses_org_endpoint_for_orgadmin_key() -> None:
 
 @pytest.mark.asyncio
 async def test_list_users_raises_unavailable_on_forbidden() -> None:
-    transport = httpx.MockTransport(lambda request: httpx.Response(403, json={"message": "forbidden"}))
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/user":
+            return httpx.Response(403, json={"message": "forbidden"})
+        if request.url.path == "/api/organization":
+            return httpx.Response(403, json={"message": "forbidden"})
+        return httpx.Response(404, json={"message": "unexpected"})
+
+    transport = httpx.MockTransport(handler)
     with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         with pytest.raises(CortexUnavailableError):
             await client.list_users()
+
+
+@pytest.mark.asyncio
+async def test_list_users_fallbacks_to_orgs_on_forbidden_global_endpoint() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/user":
+            return httpx.Response(403, json={"message": "forbidden"})
+        if request.url.path == "/api/organization":
+            return httpx.Response(200, json=[{"name": "Corporate"}])
+        if request.url.path == "/api/organization/Corporate/user":
+            return httpx.Response(200, json=[{"id": "ldapuser", "name": "Ldap Bind User"}])
+        return httpx.Response(404, json={"message": "unexpected"})
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+        client = CortexClient(settings=build_settings(), http_client=http_client)
+        users = await client.list_users()
+        assert users == [{"id": "ldapuser", "name": "Ldap Bind User"}]
+
+
+@pytest.mark.asyncio
+async def test_list_users_fallbacks_to_orgs_on_empty_global_result() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/user":
+            return httpx.Response(200, json=[])
+        if request.url.path == "/api/organization":
+            return httpx.Response(200, json=[{"name": "Corporate"}])
+        if request.url.path == "/api/organization/Corporate/user":
+            return httpx.Response(200, json=[{"id": "ldapuser", "name": "Ldap Bind User"}])
+        return httpx.Response(404, json={"message": "unexpected"})
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+        client = CortexClient(settings=build_settings(), http_client=http_client)
+        users = await client.list_users()
+        assert users == [{"id": "ldapuser", "name": "Ldap Bind User"}]
