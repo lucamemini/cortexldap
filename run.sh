@@ -41,7 +41,28 @@ fi
 
 source "${VENV_DIR}/bin/activate"
 
+deps_healthy() {
+  python - <<'PY'
+import importlib.util
+import sys
+
+required = ["twisted", "httpx", "ldaptor", "cachetools", "structlog"]
+missing = [name for name in required if importlib.util.find_spec(name) is None]
+if missing:
+    print("Missing runtime dependencies: {}".format(", ".join(missing)), file=sys.stderr)
+    raise SystemExit(1)
+raise SystemExit(0)
+PY
+}
+
+NEEDS_BOOTSTRAP=0
 if [[ ! -f "${BOOTSTRAP_MARKER}" || "${CORTEXLDAP_FORCE_REINSTALL:-0}" == "1" ]]; then
+  NEEDS_BOOTSTRAP=1
+elif ! deps_healthy; then
+  NEEDS_BOOTSTRAP=1
+fi
+
+if [[ "${NEEDS_BOOTSTRAP}" == "1" ]]; then
   python -m pip install --upgrade pip
 
   install_project() {

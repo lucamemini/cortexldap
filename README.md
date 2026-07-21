@@ -33,6 +33,7 @@ python -m cortexldap.server
 - crea `.venv` se assente
 - installa dipendenze solo al primo avvio (o con `CORTEXLDAP_FORCE_REINSTALL=1`)
 - su ambienti legacy dove l'installazione editable non e' disponibile, fa fallback automatico a installazione standard
+- se rileva dipendenze runtime mancanti (es. `twisted`), forza automaticamente un bootstrap di riparazione
 - avvia il listener LDAP
 
 ## Test
