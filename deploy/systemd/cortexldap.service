@@ -1,0 +1,24 @@
+[Unit]
+Description=CortexLDAP wrapper service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cortexldap
+Group=cortexldap
+WorkingDirectory=/opt/cortexldap
+EnvironmentFile=/etc/cortexldap/cortexldap.env
+ExecStart=/opt/cortexldap/run.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/log/cortexldap
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

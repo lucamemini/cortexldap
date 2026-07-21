@@ -1,0 +1,56 @@
+Metadata-Version: 2.4
+Name: cortexldap
+Version: 0.1.0
+Summary: LDAP wrapper for Cortex authentication and user lookup
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: cachetools<6.0,>=5.3
+Requires-Dist: httpx<0.29,>=0.27
+Requires-Dist: ldaptor>=21.2.0
+Requires-Dist: pydantic-settings<3.0,>=2.3
+Requires-Dist: structlog<25.0,>=24.1
+Requires-Dist: twisted[tls]>=24.3.0
+Provides-Extra: dev
+Requires-Dist: pytest<9.0,>=8.2; extra == "dev"
+Requires-Dist: pytest-asyncio<0.24,>=0.23; extra == "dev"
+
+# CortexLDAP Wrapper
+
+Wrapper Python che espone un listener LDAP minimale e inoltra l'autenticazione verso le API REST di Cortex.
+
+Lo stato attuale del progetto implementa il bootstrap applicativo, il client Cortex e il flusso `BIND` LDAP. Il supporto `SEARCH` resta la prossima fase.
+
+## Requisiti
+
+- Linux target: RHEL 7.9
+- Python consigliato: 3.11
+- OpenSSL e toolchain di compilazione necessari per alcune dipendenze Python
+
+## Configurazione
+
+1. Copiare `.env.example` in `.env`
+2. Impostare `CORTEX_URL` e `CORTEX_SERVICE_API_KEY`
+3. Avviare con `./run.sh`
+
+## Avvio manuale
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -e .[dev]
+python -m cortexldap.server
+```
+
+## Test
+
+```bash
+source .venv/bin/activate
+pytest
+```
+
+## Note operative
+
+- `run.sh` tenta prima `python3.11`, poi degrada su altri interpreti `python3.x`
+- l'applicazione ascolta di default su `127.0.0.1:389`
+- il listener LDAP va esposto dietro terminazione TLS esterna in produzione
