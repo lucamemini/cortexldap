@@ -44,10 +44,20 @@ source "${VENV_DIR}/bin/activate"
 if [[ ! -f "${BOOTSTRAP_MARKER}" || "${CORTEXLDAP_FORCE_REINSTALL:-0}" == "1" ]]; then
   python -m pip install --upgrade pip
 
+  install_project() {
+    local extra="$1"
+    if python -m pip install -e ".${extra}"; then
+      return 0
+    fi
+
+    echo "Installazione editable non supportata in questo ambiente, uso installazione standard." >&2
+    python -m pip install ".${extra}"
+  }
+
   if [[ "${CORTEXLDAP_INSTALL_DEV:-0}" == "1" ]]; then
-    python -m pip install -e ".[dev]"
+    install_project "[dev]"
   else
-    python -m pip install -e .
+    install_project ""
   fi
 
   touch "${BOOTSTRAP_MARKER}"
