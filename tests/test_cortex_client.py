@@ -55,3 +55,12 @@ async def test_list_users_uses_service_api_key() -> None:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         users = await client.list_users()
         assert users == [{"id": "alice", "name": "Alice"}]
+
+
+@pytest.mark.asyncio
+async def test_list_users_raises_unavailable_on_forbidden() -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(403, json={"message": "forbidden"}))
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+        client = CortexClient(settings=build_settings(), http_client=http_client)
+        with pytest.raises(CortexUnavailableError):
+            await client.list_users()

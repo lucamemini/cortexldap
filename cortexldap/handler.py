@@ -79,6 +79,17 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
             await self._monitor("monitor_search_cortex_unavailable", filter=filter_text)
             await self.audit.log("search_error", reason="cortex_unavailable", filter=filter_text)
             raise ldaperrors.LDAPUnavailable()
+        except Exception as exc:
+            await self._monitor(
+                "monitor_search_unexpected_exception",
+                filter=filter_text,
+                error_type=exc.__class__.__name__,
+                error=str(exc),
+            )
+            await self.audit.log(
+                "search_error", reason="unexpected_exception", filter=filter_text, error=str(exc)
+            )
+            raise ldaperrors.LDAPUnavailable()
 
         filtered_users = [user for user in users if self._matches_filter(user, filter_text)]
         await self._monitor(
@@ -132,14 +143,14 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
 
         class_name = ldap_filter.__class__.__name__.lower()
         if "present" in class_name and hasattr(ldap_filter, "value"):
-            return f"({self._decode_secret(ldap_filter.value)}=*)"
+            return f"({self._normalize_filter_attr(self._decode_secret(ldap_filter.value))}=*)"
 
         if "equality" in class_name and hasattr(ldap_filter, "attributeDesc") and hasattr(
             ldap_filter, "assertionValue"
         ):
             attribute = self._decode_secret(ldap_filter.attributeDesc.value)
             value = self._decode_secret(ldap_filter.assertionValue.value)
-            return f"({attribute}={value})"
+            return f"({self._normalize_filter_attr(attribute)}={value})"
 
         return str(ldap_filter)
 
@@ -184,3 +195,12 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
     @staticmethod
     def _decode_secret(secret: Union[bytes, str]) -> str:
         return secret.decode("utf-8") if isinstance(secret, bytes) else secret
+
+    @staticmethod
+    def _normalize_filter_attr(value: str) -> str:
+        token = value.strip()
+        if token.startswith("b'") and token.endswith("'"):
+            return token[2:-1]
+        if token.startswith('b"') and token.endswith('"'):
+            return token[2:-1]
+        return token

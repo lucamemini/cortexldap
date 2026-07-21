@@ -105,10 +105,16 @@ class CortexClient:
         except httpx.HTTPError as exc:
             raise CortexUnavailableError("Unable to reach Cortex user endpoint") from exc
 
-        if response.status_code >= 500:
+        # For LDAP consumers, any failure on user listing is treated as upstream
+        # unavailability/misconfiguration rather than protocol errors.
+        if response.status_code in {401, 403}:
+            raise CortexUnavailableError(
+                "Cortex user API unauthorized (check CORTEX_SERVICE_API_KEY permissions)"
+            )
+
+        if response.status_code >= 400:
             raise CortexUnavailableError(f"Cortex user API failed with status {response.status_code}")
 
-        response.raise_for_status()
         return response.json()
 
     async def close(self) -> None:
