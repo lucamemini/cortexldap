@@ -81,12 +81,12 @@ PY
       "cachetools>=4.2,<5.0" \
       "httpx>=0.22,<0.23" \
       "ldaptor>=19.1,<22.0" \
-      "pydantic>=1.10,<2.0" \
+      "pydantic>=1.8,<1.10" \
       "structlog>=21.5,<22.0" \
       "twisted[tls]>=21.2,<22.5"
 
     if [[ "${INSTALL_DEV}" == "1" ]]; then
-      python -m pip install "pytest>=6.2,<7.0" "pytest-asyncio>=0.17,<0.18"
+      python -m pip install "pytest>=6.2,<7.0" "pytest-asyncio>=0.16,<0.17"
     fi
   }
 

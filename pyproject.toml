@@ -12,7 +12,7 @@ dependencies = [
   "cachetools>=4.2,<5.0",
   "httpx>=0.22,<0.23",
   "ldaptor>=19.1,<22.0",
-  "pydantic>=1.10,<2.0; python_version < '3.8'",
+  "pydantic>=1.8,<1.10; python_version < '3.8'",
   "pydantic>=2.7,<3.0; python_version >= '3.8'",
   "pydantic-settings>=2.3,<3.0; python_version >= '3.8'",
   "structlog>=21.5,<22.0",
@@ -22,7 +22,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=6.2,<7.0",
-  "pytest-asyncio>=0.17,<0.18",
+  "pytest-asyncio>=0.16,<0.17; python_version < '3.8'",
+  "pytest-asyncio>=0.17,<0.18; python_version >= '3.8'",
 ]
 
 [project.scripts]
