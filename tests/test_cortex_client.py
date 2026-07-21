@@ -17,7 +17,7 @@ def build_settings() -> Settings:
 @pytest.mark.asyncio
 async def test_authenticate_returns_true_on_success() -> None:
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"id": "alice"}))
-    async with httpx.AsyncClient(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         assert await client.authenticate("alice", "secret") is True
 
@@ -27,7 +27,7 @@ async def test_authenticate_returns_false_on_invalid_credentials() -> None:
     transport = httpx.MockTransport(
         lambda request: httpx.Response(401, json={"type": "AuthenticationError"})
     )
-    async with httpx.AsyncClient(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         assert await client.authenticate("alice", "wrong") is False
 
@@ -38,7 +38,7 @@ async def test_authenticate_raises_when_cortex_is_unreachable() -> None:
         raise httpx.ConnectError("boom", request=request)
 
     transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         with pytest.raises(CortexUnavailableError):
             await client.authenticate("alice", "secret")
@@ -51,7 +51,7 @@ async def test_list_users_uses_service_api_key() -> None:
         return httpx.Response(200, json=[{"id": "alice", "name": "Alice"}])
 
     transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         users = await client.list_users()
         assert users == [{"id": "alice", "name": "Alice"}]

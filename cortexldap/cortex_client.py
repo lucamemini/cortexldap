@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Optional
 
 import httpx
+from twisted.internet.threads import deferToThread
 
 from .config import Settings, get_settings
 
@@ -14,9 +15,9 @@ class CortexUnexpectedResponseError(Exception):
 
 
 class CortexClient:
-    def __init__(self, settings: Optional[Settings] = None, http_client: Optional[httpx.AsyncClient] = None) -> None:
+    def __init__(self, settings: Optional[Settings] = None, http_client: Optional[httpx.Client] = None) -> None:
         self._settings = settings or get_settings()
-        self._http = http_client or httpx.AsyncClient(
+        self._http = http_client or httpx.Client(
             base_url=self._settings.cortex_url,
             verify=self._settings.cortex_verify_tls,
             timeout=self._settings.cortex_http_timeout_seconds,
@@ -24,8 +25,11 @@ class CortexClient:
         self._owns_client = http_client is None
 
     async def authenticate(self, username: str, password: str) -> bool:
+        return await deferToThread(self._authenticate_sync, username, password)
+
+    def _authenticate_sync(self, username: str, password: str) -> bool:
         try:
-            response = await self._http.post(
+            response = self._http.post(
                 "/api/login",
                 json={"user": username, "password": password},
             )
@@ -43,8 +47,11 @@ class CortexClient:
         )
 
     async def list_users(self) -> List[Dict[str, Any]]:
+        return await deferToThread(self._list_users_sync)
+
+    def _list_users_sync(self) -> List[Dict[str, Any]]:
         try:
-            response = await self._http.get(
+            response = self._http.get(
                 "/api/user",
                 headers={"Authorization": f"Bearer {self._settings.cortex_service_api_key}"},
             )
@@ -59,4 +66,4 @@ class CortexClient:
 
     async def close(self) -> None:
         if self._owns_client:
-            await self._http.aclose()
+            self._http.close()
