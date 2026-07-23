@@ -43,6 +43,28 @@ class ListingClient:
         ]
 
 
+class ScopedThenCrossScopeClient:
+    def __init__(self) -> None:
+        self.list_calls = 0
+        self.cross_calls = 0
+
+    async def authenticate(self, username: str, password: str) -> bool:
+        return True
+
+    async def list_users(self):
+        self.list_calls += 1
+        return [
+            {"id": "42", "login": "alice", "email": "alice@example.local", "name": "Alice"},
+        ]
+
+    async def list_users_cross_scope(self):
+        self.cross_calls += 1
+        return [
+            {"id": "42", "login": "alice", "email": "alice@example.local", "name": "Alice"},
+            {"id": "99", "login": "lmemini", "email": "lmemini@example.local", "name": "Luca"},
+        ]
+
+
 def test_extract_cn_from_bind_dn() -> None:
     server = CortexLDAPServer(cortex_client=SuccessfulClient(), audit_logger=FakeAuditLogger())
     assert server._extract_cn(b"cn=alice,dc=cortex,dc=local") == "alice"
@@ -175,3 +197,20 @@ async def test_search_uses_cache_between_requests() -> None:
     assert client.list_calls == 1
     assert isinstance(replies_first[-1], LDAPSearchResultDone)
     assert isinstance(replies_second[-1], LDAPSearchResultDone)
+
+
+@pytest.mark.asyncio
+async def test_search_fallbacks_to_cross_scope_when_no_match() -> None:
+    replies = []
+    client = ScopedThenCrossScopeClient()
+    server = CortexLDAPServer(cortex_client=client, audit_logger=FakeAuditLogger())
+    request = SimpleNamespace(filter="(cn=lmemini)", baseObject=b"dc=cortex,dc=local")
+
+    await server._handle_search(request, replies.append)
+
+    entries = [item for item in replies if isinstance(item, LDAPSearchResultEntry)]
+    assert len(entries) == 1
+    attrs = _extract_entry_attributes(entries[0])
+    assert attrs["cn"] == ["lmemini"]
+    assert client.list_calls == 1
+    assert client.cross_calls == 1

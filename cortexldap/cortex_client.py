@@ -98,6 +98,28 @@ class CortexClient:
             await self._audit.monitor("monitor_list_users_result", count=len(users))
         return users
 
+    async def list_users_cross_scope(self) -> List[Dict[str, Any]]:
+        if self._audit is not None:
+            await self._audit.monitor(
+                "monitor_list_users_cross_scope_start",
+                cortex_url=self._settings.cortex_url,
+                verify_tls=self._settings.cortex_verify_tls,
+            )
+        try:
+            users = await deferToThread(self._list_users_cross_scope_sync)
+        except Exception as exc:
+            if self._audit is not None:
+                await self._audit.monitor(
+                    "monitor_list_users_cross_scope_exception",
+                    error_type=exc.__class__.__name__,
+                    error=str(exc),
+                )
+            raise
+
+        if self._audit is not None:
+            await self._audit.monitor("monitor_list_users_cross_scope_result", count=len(users))
+        return users
+
     def _list_users_sync(self) -> List[Dict[str, Any]]:
         endpoint = self._users_endpoint()
         return self._list_users_sync_with_endpoint(endpoint)
@@ -159,6 +181,29 @@ class CortexClient:
         for org in organization_names:
             endpoint = "/api/organization/{}/user".format(org)
             users = self._fetch_users(endpoint)
+            for user in users:
+                key = str(user.get("id") or user.get("login") or user.get("name") or "")
+                if key:
+                    merged[key] = user
+
+        return list(merged.values())
+
+    def _list_users_cross_scope_sync(self) -> List[Dict[str, Any]]:
+        merged: Dict[str, Dict[str, Any]] = {}
+
+        for user in self._list_users_sync():
+            key = str(user.get("id") or user.get("login") or user.get("name") or "")
+            if key:
+                merged[key] = user
+
+        organization_names = self._list_organization_names()
+        for org in organization_names:
+            endpoint = "/api/organization/{}/user".format(org)
+            try:
+                users = self._fetch_users(endpoint)
+            except CortexUnavailableError:
+                continue
+
             for user in users:
                 key = str(user.get("id") or user.get("login") or user.get("name") or "")
                 if key:

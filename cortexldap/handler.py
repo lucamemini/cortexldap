@@ -98,6 +98,27 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
             raise ldaperrors.LDAPUnavailable()
 
         filtered_users = [user for user in users if self._matches_filter(user, filter_text)]
+
+        if not filtered_users:
+            fallback_loader = getattr(self.cortex_client, "list_users_cross_scope", None)
+            if callable(fallback_loader):
+                try:
+                    fallback_users = await fallback_loader()
+                    filtered_users = [
+                        user for user in fallback_users if self._matches_filter(user, filter_text)
+                    ]
+                    await self._monitor(
+                        "monitor_search_cross_scope_fallback",
+                        total_users=len(fallback_users),
+                        matched_users=len(filtered_users),
+                        filter=filter_text,
+                    )
+                except CortexUnavailableError:
+                    await self._monitor(
+                        "monitor_search_cross_scope_unavailable",
+                        filter=filter_text,
+                    )
+
         await self._monitor(
             "monitor_search_filter_result",
             total_users=len(users),
