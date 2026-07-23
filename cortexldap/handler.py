@@ -175,18 +175,37 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
         attr = match.group(1).strip().lower()
         value = match.group(2).strip()
 
-        field_map = {
-            "uid": "id",
-            "mail": "email",
-            "cn": "login",
-            "displayname": "name",
-            "objectclass": "objectClass",
-        }
-
         if attr == "objectclass":
             if value == "*":
                 return True
             return value.lower() == "inetorgperson"
+
+        if attr in {"cn", "uid"}:
+            # Some clients search user input against cn/uid interchangeably.
+            # Accept common Cortex identity fields to improve interoperability.
+            candidates = [user.get("login"), user.get("id"), user.get("email"), user.get("name")]
+            if value == "*":
+                return any(candidate is not None and str(candidate).strip() for candidate in candidates)
+
+            lookup = value.lower()
+            for candidate in candidates:
+                if candidate is None:
+                    continue
+                candidate_text = str(candidate).strip()
+                if not candidate_text:
+                    continue
+
+                if candidate_text.lower() == lookup:
+                    return True
+
+                if "@" in candidate_text and candidate_text.split("@", 1)[0].lower() == lookup:
+                    return True
+            return False
+
+        field_map = {
+            "mail": "email",
+            "displayname": "name",
+        }
 
         field = field_map.get(attr)
         if field is None:
