@@ -46,7 +46,13 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
 
     async def _handle_bind(self, request: Any, reply: Any) -> None:
         await self._monitor("monitor_bind_request_received", dn=self._decode_secret(request.dn))
-        username = self._extract_cn(request.dn)
+        try:
+            username = self._extract_cn(request.dn)
+        except ldaperrors.LDAPInvalidDNSyntax:
+            dn_text = self._decode_secret(request.dn)
+            await self._monitor("monitor_bind_invalid_dn", dn=dn_text)
+            await self.audit.log("bind_failure", dn=dn_text, reason="invalid_dn")
+            raise
         password = self._decode_secret(request.auth)
         await self._monitor("monitor_bind_parsed", user=username, password_length=len(password))
 
@@ -110,6 +116,9 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
 
     def _extract_cn(self, dn: Union[bytes, str]) -> str:
         dn_text = dn.decode("utf-8") if isinstance(dn, bytes) else dn
+        normalized_dn = dn_text.strip()
+        if normalized_dn and "," not in normalized_dn and "=" not in normalized_dn:
+            return normalized_dn
         for part in dn_text.split(","):
             normalized = part.strip()
             if normalized.lower().startswith("cn="):

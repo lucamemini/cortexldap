@@ -48,12 +48,31 @@ def test_extract_cn_from_bind_dn() -> None:
     assert server._extract_cn(b"cn=alice,dc=cortex,dc=local") == "alice"
 
 
+def test_extract_cn_from_simple_bind_username() -> None:
+    server = CortexLDAPServer(cortex_client=SuccessfulClient(), audit_logger=FakeAuditLogger())
+    assert server._extract_cn(b"alice") == "alice"
+
+
 @pytest.mark.asyncio
 async def test_bind_success_replies_with_success_response() -> None:
     replies = []
     audit = FakeAuditLogger()
     server = CortexLDAPServer(cortex_client=SuccessfulClient(), audit_logger=audit)
     request = SimpleNamespace(dn=b"cn=alice,dc=cortex,dc=local", auth=b"secret")
+
+    await server._handle_bind(request, replies.append)
+
+    assert len(replies) == 1
+    assert replies[0].resultCode == 0
+    assert audit.events == [("bind_success", {"user": "alice"})]
+
+
+@pytest.mark.asyncio
+async def test_bind_success_with_simple_username() -> None:
+    replies = []
+    audit = FakeAuditLogger()
+    server = CortexLDAPServer(cortex_client=SuccessfulClient(), audit_logger=audit)
+    request = SimpleNamespace(dn=b"alice", auth=b"secret")
 
     await server._handle_bind(request, replies.append)
 
@@ -72,6 +91,18 @@ async def test_bind_failure_raises_invalid_credentials() -> None:
         await server._handle_bind(request, lambda _: None)
 
     assert audit.events == [("bind_failure", {"user": "alice"})]
+
+
+@pytest.mark.asyncio
+async def test_bind_invalid_dn_is_logged() -> None:
+    audit = FakeAuditLogger()
+    server = CortexLDAPServer(cortex_client=RejectingClient(), audit_logger=audit)
+    request = SimpleNamespace(dn=b"ou=people", auth=b"wrong")
+
+    with pytest.raises(ldaperrors.LDAPInvalidDNSyntax):
+        await server._handle_bind(request, lambda _: None)
+
+    assert audit.events == [("bind_failure", {"dn": "ou=people", "reason": "invalid_dn"})]
 
 
 def _extract_entry_attributes(entry: LDAPSearchResultEntry) -> Dict[str, List[str]]:
