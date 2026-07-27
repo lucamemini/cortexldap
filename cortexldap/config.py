@@ -34,6 +34,7 @@ class Settings:
         cortex_organization: Optional[str] = None,
         cortex_verify_tls: bool = True,
         cortex_http_timeout_seconds: float = 5.0,
+        cortex_user_page_size: int = 100,
         ldap_bind_host: str = "127.0.0.1",
         ldap_bind_port: int = 389,
         ldap_base_dn: str = "dc=cortex,dc=local",
@@ -48,6 +49,7 @@ class Settings:
         self.cortex_organization = cortex_organization
         self.cortex_verify_tls = cortex_verify_tls
         self.cortex_http_timeout_seconds = cortex_http_timeout_seconds
+        self.cortex_user_page_size = cortex_user_page_size
         self.ldap_bind_host = ldap_bind_host
         self.ldap_bind_port = ldap_bind_port
         self.ldap_base_dn = ldap_base_dn
@@ -83,6 +85,7 @@ class Settings:
             cortex_organization=get("CORTEX_ORGANIZATION"),
             cortex_verify_tls=_to_bool(get("CORTEX_VERIFY_TLS", "true") or "true"),
             cortex_http_timeout_seconds=float(get("CORTEX_HTTP_TIMEOUT_SECONDS", "5.0") or "5.0"),
+            cortex_user_page_size=int(get("CORTEX_USER_PAGE_SIZE", "100") or "100"),
             ldap_bind_host=get("LDAP_BIND_HOST", "127.0.0.1") or "127.0.0.1",
             ldap_bind_port=int(get("LDAP_BIND_PORT", "389") or "389"),
             ldap_base_dn=get("LDAP_BASE_DN", "dc=cortex,dc=local") or "dc=cortex,dc=local",

@@ -12,6 +12,7 @@ def build_settings(cortex_organization=None) -> Settings:
         cortex_organization=cortex_organization,
         cortex_verify_tls=True,
         cortex_http_timeout_seconds=5.0,
+        cortex_user_page_size=100,
     )
 
 
@@ -121,3 +122,35 @@ async def test_list_users_fallbacks_to_orgs_on_empty_global_result() -> None:
         client = CortexClient(settings=build_settings(), http_client=http_client)
         users = await client.list_users()
         assert users == [{"id": "ldapuser", "name": "Ldap Bind User"}]
+
+
+@pytest.mark.asyncio
+async def test_list_users_pages_through_all_results() -> None:
+    requests_seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests_seen.append(str(request.url))
+        if request.url.path == "/api/user":
+            return httpx.Response(200, json=[])
+        if request.url.path == "/api/organization":
+            return httpx.Response(200, json=[{"name": "Corporate"}])
+        if request.url.path == "/api/organization/Corporate/user":
+            if request.url.params.get("range") == "0-99":
+                return httpx.Response(
+                    200,
+                    json=[{"id": str(i), "login": f"user{i}"} for i in range(100)],
+                )
+            if request.url.params.get("range") == "100-199":
+                return httpx.Response(200, json=[{"id": "101", "login": "lmemini"}])
+            return httpx.Response(200, json=[])
+        return httpx.Response(404, json={"message": "unexpected"})
+
+    transport = httpx.MockTransport(handler)
+    settings = build_settings()
+    settings.cortex_user_page_size = 100
+    with httpx.Client(transport=transport, base_url="https://cortex.example.local:9001") as http_client:
+        client = CortexClient(settings=settings, http_client=http_client)
+        users = await client.list_users()
+        assert any(user.get("login") == "lmemini" for user in users)
+        assert any("range=0-99" in url for url in requests_seen)
+        assert any("range=100-199" in url for url in requests_seen)

@@ -1,7 +1,7 @@
+import asyncio
 from typing import Any, Dict, List, Optional
 
 import httpx
-from twisted.internet.threads import deferToThread
 
 from .audit import AuditLogger
 from .config import Settings, get_settings
@@ -40,7 +40,7 @@ class CortexClient:
                 verify_tls=self._settings.cortex_verify_tls,
             )
         try:
-            result = await deferToThread(self._authenticate_sync, username, password)
+            result = await self._run_in_thread(self._authenticate_sync, username, password)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -84,7 +84,7 @@ class CortexClient:
                 endpoint=endpoint,
             )
         try:
-            users = await deferToThread(self._list_users_sync_with_endpoint, endpoint)
+            users = await self._run_in_thread(self._list_users_sync_with_endpoint, endpoint)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -106,7 +106,7 @@ class CortexClient:
                 verify_tls=self._settings.cortex_verify_tls,
             )
         try:
-            users = await deferToThread(self._list_users_cross_scope_sync)
+            users = await self._run_in_thread(self._list_users_cross_scope_sync)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -125,23 +125,47 @@ class CortexClient:
         return self._list_users_sync_with_endpoint(endpoint)
 
     def _list_users_sync_with_endpoint(self, endpoint: str) -> List[Dict[str, Any]]:
-        if endpoint != "/api/user":
-            return self._fetch_users(endpoint)
+        page_size = max(1, int(getattr(self._settings, "cortex_user_page_size", 100)))
 
-        response = self._fetch_users_response(endpoint)
+        try:
+            users = self._fetch_users_paged(endpoint, page_size)
+        except CortexUnavailableError:
+            if endpoint == "/api/user":
+                return self._list_users_from_organizations()
+            raise
 
-        if response.status_code in {401, 403}:
-            return self._list_users_from_organizations()
-
-        users = self._parse_users_response(response)
         if users:
             return users
 
-        # Some org-scoped keys can return 200 + [] on /api/user.
-        return self._list_users_from_organizations(fallback_if_empty=True)
+        if endpoint == "/api/user":
+            # Some org-scoped keys can return 200 + [] on /api/user.
+            return self._list_users_from_organizations(fallback_if_empty=True)
+
+        return users
 
     def _fetch_users(self, endpoint: str) -> List[Dict[str, Any]]:
         return self._parse_users_response(self._fetch_users_response(endpoint))
+
+    def _fetch_users_paged(self, endpoint: str, page_size: int) -> List[Dict[str, Any]]:
+        users: List[Dict[str, Any]] = []
+        start = 0
+
+        while True:
+            end = start + page_size - 1
+            response = self._fetch_users_response(
+                "{}?range={}-{}".format(endpoint, start, end)
+            )
+            page_users = self._parse_users_response(response)
+            if not page_users:
+                break
+
+            users.extend(page_users)
+            if len(page_users) < page_size:
+                break
+
+            start += page_size
+
+        return users
 
     def _fetch_users_response(self, endpoint: str) -> httpx.Response:
         try:
@@ -178,9 +202,10 @@ class CortexClient:
             )
 
         merged: Dict[str, Dict[str, Any]] = {}
+        page_size = max(1, int(getattr(self._settings, "cortex_user_page_size", 100)))
         for org in organization_names:
             endpoint = "/api/organization/{}/user".format(org)
-            users = self._fetch_users(endpoint)
+            users = self._fetch_users_paged(endpoint, page_size)
             for user in users:
                 key = str(user.get("id") or user.get("login") or user.get("name") or "")
                 if key:
@@ -190,6 +215,7 @@ class CortexClient:
 
     def _list_users_cross_scope_sync(self) -> List[Dict[str, Any]]:
         merged: Dict[str, Dict[str, Any]] = {}
+        page_size = max(1, int(getattr(self._settings, "cortex_user_page_size", 100)))
 
         for user in self._list_users_sync():
             key = str(user.get("id") or user.get("login") or user.get("name") or "")
@@ -200,7 +226,7 @@ class CortexClient:
         for org in organization_names:
             endpoint = "/api/organization/{}/user".format(org)
             try:
-                users = self._fetch_users(endpoint)
+                users = self._fetch_users_paged(endpoint, page_size)
             except CortexUnavailableError:
                 continue
 
@@ -245,6 +271,13 @@ class CortexClient:
         if org:
             return "/api/organization/{}/user".format(org)
         return "/api/user"
+
+    async def _run_in_thread(self, func, *args):
+        try:
+            return await asyncio.to_thread(func, *args)
+        except AttributeError:
+            loop = asyncio.get_running_loop()
+            return await loop.run_in_executor(None, func, *args)
 
     async def close(self) -> None:
         if self._owns_client:

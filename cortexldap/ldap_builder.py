@@ -6,7 +6,6 @@ from ldaptor.protocols.pureldap import LDAPSearchResultEntry
 def build_user_search_entry(user: Mapping[str, Any], base_dn: str) -> LDAPSearchResultEntry:
     login = _to_string(user.get("login") or user.get("id"))
     uid = _to_string(user.get("id") or login)
-    mail = _to_string(user.get("email"))
     display_name = _to_string(user.get("name") or login)
 
     if not login:
@@ -17,10 +16,10 @@ def build_user_search_entry(user: Mapping[str, Any], base_dn: str) -> LDAPSearch
         (b"cn", [login.encode("utf-8")]),
         (b"uid", [uid.encode("utf-8")]),
         (b"objectClass", [b"inetOrgPerson"]),
+        (b"mail", [display_name.encode("utf-8")]),
+        (b"userPrincipalName", [display_name.encode("utf-8")]),
     ]
 
-    if mail:
-        attributes.append((b"mail", [mail.encode("utf-8")]))
     if display_name:
         attributes.append((b"displayName", [display_name.encode("utf-8")]))
 

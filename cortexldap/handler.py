@@ -223,8 +223,21 @@ class CortexLDAPServer(ldapserver.BaseLDAPServer):
                     return True
             return False
 
+        if attr in {"mail", "userprincipalname"}:
+            candidate = user.get("name") or user.get("login") or user.get("id")
+            if candidate is None:
+                return False
+
+            candidate_text = str(candidate).strip()
+            if not candidate_text:
+                return False
+
+            if value == "*":
+                return True
+
+            return candidate_text.lower() == value.lower()
+
         field_map = {
-            "mail": "email",
             "displayname": "name",
         }
 

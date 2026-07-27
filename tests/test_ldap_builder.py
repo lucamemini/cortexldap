@@ -20,6 +20,7 @@ def test_build_user_search_entry_maps_fields() -> None:
     attributes = {key.decode("utf-8"): [v.decode("utf-8") for v in values] for key, values in entry.attributes}
     assert attributes["cn"] == ["alice"]
     assert attributes["uid"] == ["42"]
-    assert attributes["mail"] == ["alice@example.local"]
+    assert attributes["mail"] == ["Alice"]
+    assert attributes["userPrincipalName"] == ["Alice"]
     assert attributes["displayName"] == ["Alice"]
     assert attributes["objectClass"] == ["inetOrgPerson"]

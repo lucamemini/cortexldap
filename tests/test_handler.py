@@ -151,7 +151,8 @@ async def test_search_returns_filtered_user_and_done_message() -> None:
     attrs = _extract_entry_attributes(replies[0])
     assert attrs["cn"] == ["alice"]
     assert attrs["uid"] == ["42"]
-    assert attrs["mail"] == ["alice@example.local"]
+    assert attrs["mail"] == ["Alice"]
+    assert attrs["userPrincipalName"] == ["Alice"]
     assert attrs["displayName"] == ["Alice"]
 
     assert audit.events[-1] == ("search_success", {"filter": "(uid=42)", "count": 1})
@@ -176,6 +177,35 @@ async def test_search_uid_matches_login_when_id_differs() -> None:
     client = ListingClient()
     server = CortexLDAPServer(cortex_client=client, audit_logger=FakeAuditLogger())
     request = SimpleNamespace(filter="(uid=alice)", baseObject=b"dc=cortex,dc=local")
+
+    await server._handle_search(request, replies.append)
+
+    entries = [item for item in replies if isinstance(item, LDAPSearchResultEntry)]
+    assert len(entries) == 1
+
+
+@pytest.mark.asyncio
+async def test_search_mail_matches_full_name() -> None:
+    replies = []
+    client = ListingClient()
+    server = CortexLDAPServer(cortex_client=client, audit_logger=FakeAuditLogger())
+    request = SimpleNamespace(filter="(mail=Alice)", baseObject=b"dc=cortex,dc=local")
+
+    await server._handle_search(request, replies.append)
+
+    entries = [item for item in replies if isinstance(item, LDAPSearchResultEntry)]
+    assert len(entries) == 1
+
+
+@pytest.mark.asyncio
+async def test_search_user_principal_name_matches_full_name() -> None:
+    replies = []
+    client = ListingClient()
+    server = CortexLDAPServer(cortex_client=client, audit_logger=FakeAuditLogger())
+    request = SimpleNamespace(
+        filter="(userPrincipalName=Alice)",
+        baseObject=b"dc=cortex,dc=local",
+    )
 
     await server._handle_search(request, replies.append)
 
