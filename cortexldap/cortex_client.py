@@ -273,11 +273,12 @@ class CortexClient:
         return "/api/user"
 
     async def _run_in_thread(self, func, *args):
-        try:
+        if hasattr(asyncio, "to_thread"):
             return await asyncio.to_thread(func, *args)
-        except AttributeError:
-            loop = asyncio.get_running_loop()
-            return await loop.run_in_executor(None, func, *args)
+
+        # Python 3.6/3.7 compatibility: use the active event loop executor.
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, func, *args)
 
     async def close(self) -> None:
         if self._owns_client:
