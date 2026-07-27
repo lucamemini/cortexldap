@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -40,7 +39,7 @@ class CortexClient:
                 verify_tls=self._settings.cortex_verify_tls,
             )
         try:
-            result = await self._run_in_thread(self._authenticate_sync, username, password)
+            result = self._authenticate_sync(username, password)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -84,7 +83,7 @@ class CortexClient:
                 endpoint=endpoint,
             )
         try:
-            users = await self._run_in_thread(self._list_users_sync_with_endpoint, endpoint)
+            users = self._list_users_sync_with_endpoint(endpoint)
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -106,7 +105,7 @@ class CortexClient:
                 verify_tls=self._settings.cortex_verify_tls,
             )
         try:
-            users = await self._run_in_thread(self._list_users_cross_scope_sync)
+            users = self._list_users_cross_scope_sync()
         except Exception as exc:
             if self._audit is not None:
                 await self._audit.monitor(
@@ -271,14 +270,6 @@ class CortexClient:
         if org:
             return "/api/organization/{}/user".format(org)
         return "/api/user"
-
-    async def _run_in_thread(self, func, *args):
-        if hasattr(asyncio, "to_thread"):
-            return await asyncio.to_thread(func, *args)
-
-        # Python 3.6/3.7 compatibility: use the active event loop executor.
-        loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, func, *args)
 
     async def close(self) -> None:
         if self._owns_client:
